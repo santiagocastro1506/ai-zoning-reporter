@@ -1,0 +1,94 @@
+@import "tailwindcss" source("./");
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #14213d;
+  --color-muted: #566175;
+  --color-line: #d5dae1;
+  --color-ground: #f1f3f5;
+  --color-lot: #ffc81f;
+  --color-ok: #17663f;
+  --color-ok-bg: #e9f4ee;
+  --color-bad: #a4261c;
+  --color-bad-bg: #fbecea;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Archivo's width axis gives the title its own voice without a second family. */
+.title {
+  font-stretch: 112%;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.brand {
+  font-stretch: 112%;
+  font-weight: 650;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* The selected lot: planning-map yellow, ringed in ink so it reads on any tile. */
+.lot-pin {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-lot);
+  border: 3px solid var(--color-ink);
+  box-shadow: 0 0 0 3px #fff, 0 3px 10px rgb(20 33 61 / 0.45);
+}
+
+/* Leaflet chrome, brought in line with the rest of the interface. */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-ground);
+  cursor: crosshair;
+}
+
+.leaflet-dragging .leaflet-container,
+.leaflet-container.leaflet-drag-target {
+  cursor: grabbing;
+}
+
+.leaflet-touch .leaflet-bar {
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgb(20 33 61 / 0.12);
+}
+
+.leaflet-touch .leaflet-bar a {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-line);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  font-size: 11px;
+  color: var(--color-muted);
+  background: rgb(255 255 255 / 0.85);
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
