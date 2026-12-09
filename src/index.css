@@ -40,14 +40,24 @@ html {
   outline-offset: 2px;
 }
 
-/* The selected lot: planning-map yellow, ringed in ink so it reads on any tile. */
+/* The selected lot: an ink pin with a planning-map yellow centre. Its tip marks the point. */
 .lot-pin {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--color-lot);
-  border: 3px solid var(--color-ink);
-  box-shadow: 0 0 0 3px #fff, 0 3px 10px rgb(20 33 61 / 0.45);
+  display: block;
+  width: 34px;
+  height: 46px;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgb(20 33 61 / 0.4));
+}
+
+.lot-pin path {
+  fill: var(--color-ink);
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.lot-pin circle {
+  fill: var(--color-lot);
 }
 
 /* Leaflet chrome, brought in line with the rest of the interface. */

@@ -63,9 +63,14 @@ export default function App() {
 
       const lotIcon = L.divIcon({
         className: '',
-        html: '<div class="lot-pin"></div>',
-        iconSize: [20, 20],
-        iconAnchor: [10, 10],
+        html:
+          '<svg class="lot-pin" viewBox="0 0 34 46" aria-hidden="true">' +
+          '<path d="M17 44C17 44 3 27.5 3 16.5a14 14 0 1 1 28 0C31 27.5 17 44 17 44Z"/>' +
+          '<circle cx="17" cy="16.5" r="6"/>' +
+          '</svg>',
+        // The tip of the pin, not its centre, sits on the selected point.
+        iconSize: [34, 46],
+        iconAnchor: [17, 44],
       });
 
       const marker = L.marker([START.lat, START.lng], {
