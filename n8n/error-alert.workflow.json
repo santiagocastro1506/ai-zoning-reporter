@@ -1,0 +1,71 @@
+{
+  "name": "Zoning Reporter: error alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7936c7ad-48b3-4fc5-939e-083c48b741dc",
+      "name": "On workflow error"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Zoning Reporter <you@example.com>",
+        "toEmail": "you@example.com",
+        "subject": "=Zoning Reporter failed at \"{{ $json.execution.lastNodeExecuted }}\"",
+        "emailFormat": "text",
+        "text": "=Workflow: {{ $json.workflow.name }}\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n\nOpen the execution: {{ $json.execution.url }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        0
+      ],
+      "id": "63ce56ac-f215-45ea-83e6-212085351d21",
+      "name": "Email the maintainer"
+    },
+    {
+      "parameters": {
+        "content": "## Error alert\nRuns whenever the report workflow fails, and emails the failed node, the error and a link to the execution.\n\nSelect this workflow under **Settings > Error Workflow** in the report workflow.",
+        "height": 380,
+        "width": 620,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -200
+      ],
+      "id": "da97af46-5777-4f48-8eeb-25c39c15d0b9",
+      "name": "Note 1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Email the maintainer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

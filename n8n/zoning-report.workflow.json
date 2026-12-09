@@ -1,0 +1,713 @@
+{
+  "name": "Zoning Reporter: generate and email report",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zoning-report",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "https://ai-zoning-reporter.vercel.app,http://localhost:5173"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "77f89196-a884-4dbc-a3d1-4f4d9bbf0d8b",
+      "name": "Report request",
+      "webhookId": "a9674066-dfe7-429d-9fa4-4f106b3f95be"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f89476ac-1813-4695-8914-5efbc351af62",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String($json.body.email ?? '').trim()) && String($json.body.address ?? '').trim().length >= 3 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "6cde0980-5560-4eb5-9f39-f0a35ef000ab",
+      "name": "Valid request?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"Enter an address and a valid email, then try again.\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        220
+      ],
+      "id": "ceb7ac2b-abbf-40c3-989e-484ce1010047",
+      "name": "Reject invalid request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "53bc39a8-b1a5-475d-bc68-926fcad91584",
+              "name": "address",
+              "value": "={{ $json.body.address.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "34bce9da-7750-40f4-850a-8a3bc4d43570",
+              "name": "email",
+              "value": "={{ $json.body.email.trim().toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ],
+      "id": "96db68af-58c8-4abf-b9c3-650b65848c7f",
+      "name": "Normalize input"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7036e26d-9694-4479-b307-bd1accc7ce09",
+              "leftValue": "={{ typeof $('Report request').first().json.body.lat === 'number' && typeof $('Report request').first().json.body.lng === 'number' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "397451d6-32e2-43a3-82e6-75d01d34dd0b",
+      "name": "Has map coordinates?"
+    },
+    {
+      "parameters": {
+        "url": "https://nominatim.openstreetmap.org/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.address }}"
+            },
+            {
+              "name": "format",
+              "value": "jsonv2"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            },
+            {
+              "name": "accept-language",
+              "value": "en"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "ZoningReporter/1.0 (n8n workflow)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        220
+      ],
+      "id": "50e5e57b-a22c-4334-b007-b37097943e39",
+      "name": "Geocode address",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "49b1210b-8176-4647-a899-89cfe4e389ce",
+              "leftValue": "={{ Boolean($json.lat && $json.lon) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        220
+      ],
+      "id": "be454e3b-4ae0-4641-8b7b-90050fa5897e",
+      "name": "Address found?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"That address could not be found. Check it, or click the lot on the map.\"}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1440,
+        420
+      ],
+      "id": "817ddeb2-088a-44da-afc1-f40d123b4719",
+      "name": "Address not found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "476eae97-c2f7-40ba-a084-1fe2b130f3f6",
+              "name": "address",
+              "value": "={{ $('Normalize input').first().json.address }}",
+              "type": "string"
+            },
+            {
+              "id": "83340bcd-786b-45d1-83b3-f1956aa41810",
+              "name": "email",
+              "value": "={{ $('Normalize input').first().json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "68769c5f-f364-4ed9-8b92-e81cd977d245",
+              "name": "lat",
+              "value": "={{ Number($json.lat ?? $('Report request').first().json.body.lat) }}",
+              "type": "number"
+            },
+            {
+              "id": "8019de20-74fd-4b04-a90a-b0e5194df513",
+              "name": "lon",
+              "value": "={{ Number($json.lon ?? $('Report request').first().json.body.lng) }}",
+              "type": "number"
+            },
+            {
+              "id": "a06d7055-60b2-470f-981d-5f01378100cd",
+              "name": "display_name",
+              "value": "={{ $json.display_name ?? $('Normalize input').first().json.address }}",
+              "type": "string"
+            },
+            {
+              "id": "5c26ef32-e979-44eb-863e-26ac32d93d8c",
+              "name": "located_by",
+              "value": "={{ $json.display_name ? 'geocoded address' : 'map click' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        0
+      ],
+      "id": "34a058b4-ec1a-499f-93be-697616c8a902",
+      "name": "Resolve site"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f9e1a25e-41ae-4bb0-a7ff-062d93409ca4",
+              "leftValue": "={{ $json.lat > 40.49 && $json.lat < 40.92 && $json.lon > -74.27 && $json.lon < -73.68 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        0
+      ],
+      "id": "759a5206-7bbf-4139-bf82-3e6a21a4bc5b",
+      "name": "In New York City?"
+    },
+    {
+      "parameters": {
+        "url": "https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/MAPPLUTO/FeatureServer/0/query",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "geometry",
+              "value": "={{ $json.lon }},{{ $json.lat }}"
+            },
+            {
+              "name": "geometryType",
+              "value": "esriGeometryPoint"
+            },
+            {
+              "name": "inSR",
+              "value": "4326"
+            },
+            {
+              "name": "spatialRel",
+              "value": "esriSpatialRelIntersects"
+            },
+            {
+              "name": "outFields",
+              "value": "Address,BBL,Borough,ZoneDist1,ZoneDist2,ZoneDist3,ZoneDist4,Overlay1,Overlay2,SPDist1,SPDist2,LandUse,LotArea,BldgArea,NumFloors,YearBuilt,BuiltFAR,ResidFAR,CommFAR,FacilFAR,HistDist,Landmark"
+            },
+            {
+              "name": "returnGeometry",
+              "value": "false"
+            },
+            {
+              "name": "f",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        -120
+      ],
+      "id": "d963bab0-eca3-466d-8223-1c64ce26e29a",
+      "name": "Look up tax lot",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combines the resolved site with the official tax lot record, when there is one.\nconst site = $('Resolve site').first().json;\nconst input = $input.first().json;\n\nconst record =\n  Array.isArray(input.features) && input.features.length > 0\n    ? input.features[0].attributes\n    : null;\n\nconst LAND_USE = {\n  '01': 'One and two family buildings',\n  '02': 'Multi-family walk-up buildings',\n  '03': 'Multi-family elevator buildings',\n  '04': 'Mixed residential and commercial buildings',\n  '05': 'Commercial and office buildings',\n  '06': 'Industrial and manufacturing',\n  '07': 'Transportation and utility',\n  '08': 'Public facilities and institutions',\n  '09': 'Open space and outdoor recreation',\n  '10': 'Parking facilities',\n  '11': 'Vacant land',\n};\n\nconst BOROUGH = {\n  MN: 'Manhattan',\n  BX: 'Bronx',\n  BK: 'Brooklyn',\n  QN: 'Queens',\n  SI: 'Staten Island',\n};\n\nconst titleCase = (text) =>\n  String(text)\n    .toLowerCase()\n    .replace(/\\b[a-z]/g, (letter) => letter.toUpperCase());\n\nconst number = (value) => Number(value).toLocaleString('en-US');\n\nlet lot = null;\nconst facts = [];\n\nif (record) {\n  const districts = [record.ZoneDist1, record.ZoneDist2, record.ZoneDist3, record.ZoneDist4].filter(Boolean);\n  const overlays = [record.Overlay1, record.Overlay2].filter(Boolean);\n  const special = [record.SPDist1, record.SPDist2].filter(Boolean);\n\n  lot = {\n    address: record.Address ? titleCase(record.Address) : null,\n    borough: BOROUGH[record.Borough] || null,\n    bbl: record.BBL ? String(Math.round(record.BBL)) : null,\n  };\n\n  const add = (label, value) => {\n    if (value !== null && value !== undefined && value !== '') facts.push({ label, value: String(value) });\n  };\n\n  add('Zoning district', districts.join(', '));\n  add('Commercial overlay', overlays.join(', '));\n  add('Special purpose district', special.join(', '));\n  add('Current land use', LAND_USE[record.LandUse]);\n  if (record.LotArea > 0) add('Lot area', number(record.LotArea) + ' sq ft');\n  if (record.BldgArea > 0) add('Building floor area', number(record.BldgArea) + ' sq ft');\n  if (record.NumFloors > 0) add('Floors', record.NumFloors);\n  if (record.YearBuilt > 0) add('Year built', record.YearBuilt);\n  if (record.BuiltFAR > 0) add('Built floor area ratio (FAR)', record.BuiltFAR);\n  if (record.ResidFAR > 0) add('Maximum residential FAR', record.ResidFAR);\n  if (record.CommFAR > 0) add('Maximum commercial FAR', record.CommFAR);\n  if (record.FacilFAR > 0) add('Maximum community facility FAR', record.FacilFAR);\n  add('Historic district', record.HistDist ? titleCase(record.HistDist) : null);\n  add('Landmark status', record.Landmark ? titleCase(record.Landmark) : null);\n  add('Tax lot (BBL)', lot.bbl);\n}\n\nconst lotFactsText = facts.length\n  ? facts.map((fact) => '- ' + fact.label + ': ' + fact.value).join('\\n')\n  : 'No official lot record is available for this site.';\n\nreturn [\n  {\n    json: {\n      ...site,\n      lot,\n      facts,\n      lotFactsText,\n      hasOfficialData: facts.length > 0,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "e5931269-bad3-4fc2-bbb3-eeec927c8412",
+      "name": "Prepare site context"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are writing the site assessment for Zoning Reporter, a tool where a user picks a lot on a map and receives a short feasibility report by email. The reader is someone screening the site for commercial or logistics use, such as an investor, broker or developer. They will use the report as a first-pass screening, not as legal advice.\n\nSite:\n- Location name: {{ $json.display_name }}\n- Latitude: {{ $json.lat }}\n- Longitude: {{ $json.lon }}\n\nOfficial lot record (NYC Department of City Planning, PLUTO):\n{{ $json.lotFactsText }}\n\nWrite the assessment as an urban planning and real estate analyst familiar with the jurisdiction where this site is located. Return a JSON object with exactly these three keys. Each value is one paragraph of plain prose, about 60 to 90 words:\n\n\"context\": The kind of area this is: the neighborhood or district, its dominant land uses, and the access that matters for business, such as major roads, transit, ports or airports.\n\n\"potential\": What the site is well suited for and what limits it, with reasons tied to this location. Name the specific strengths and constraints; avoid praise that would apply to any site.\n\n\"zoning\": If an official lot record is given above, treat it as fact. Name the zoning district, explain in plain language what that district generally allows, and compare the built floor area ratio with the maximum permitted to say how much development capacity remains. Mention any overlay, special district, landmark or historic status and what it implies. If no lot record is available, state the general zoning category that usually applies to areas like this one in this jurisdiction and what it typically allows, and make clear that this is inferred from the location.\n\nAccuracy matters more than detail. Apart from the lot record above, you have no access to parcel records or the official zoning map, so reason from what you know about the location. Do not cite specific laws, ordinance sections or numeric limits beyond those in the lot record unless you are confident they apply to this exact area; describe the rules in general terms instead. If you do not recognize the location, or the name is too vague to place, say so and limit the assessment to what the coordinates support.\n\nWrite in English, whatever language the location name is in. Use plain prose with no Markdown, headings or lists inside the values. Return only the JSON object."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        0
+      ],
+      "id": "23623196-939e-4ee0-b423-54028cd066b3",
+      "name": "Generate assessment",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the model's answer and the site data into the report email.\nconst site = $('Prepare site context').first().json;\nconst answer = $input.first().json;\n\nconst esc = (value) =>\n  String(value)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n\n// The model is asked for JSON. If it answers in prose instead, the report still goes out.\nlet parsed = answer && answer.content && answer.content.parts ? answer.content.parts[0].text : answer;\nif (typeof parsed === 'string') {\n  const text = parsed.trim().replace(/^\\x60{3}(?:json)?\\s*/, '').replace(/\\s*\\x60{3}$/, '');\n  try {\n    parsed = JSON.parse(text);\n  } catch (error) {\n    parsed = { assessment: text };\n  }\n}\n\nconst clean = (value) => String(value || '').replace(/\\*\\*/g, '').trim();\n\nlet sections = [\n  { title: 'Location context', text: clean(parsed.context) },\n  { title: 'Commercial and logistics potential', text: clean(parsed.potential) },\n  { title: 'Zoning', text: clean(parsed.zoning) },\n].filter((section) => section.text);\n\nif (sections.length === 0) {\n  sections = [{ title: 'Assessment', text: clean(parsed.assessment || JSON.stringify(parsed)) }];\n}\n\nconst INK = '#14213d';\nconst MUTED = '#566175';\nconst LINE = '#d5dae1';\nconst GROUND = '#f1f3f5';\n\nconst lat = Number(site.lat);\nconst lon = Number(site.lon);\nconst mapUrl =\n  'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=18/' + lat + '/' + lon;\n\nconst nameParts = String(site.display_name).split(',').map((part) => part.trim()).filter(Boolean);\nconst headline =\n  site.lot && site.lot.address\n    ? [site.lot.address, site.lot.borough].filter(Boolean).join(', ')\n    : nameParts.slice(0, 3).join(', ');\nconst detail = site.lot && site.lot.address ? nameParts.join(', ') : nameParts.slice(3).join(', ');\n\nconst heading = (text) =>\n  '<h2 style=\"margin: 0 0 10px 0; font-size: 14px; font-weight: bold; color: ' + MUTED + ';\">' + esc(text) + '</h2>';\n\nconst paragraphs = (text) =>\n  text\n    .split(/\\n\\s*\\n/)\n    .map(\n      (paragraph) =>\n        '<p style=\"margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: ' + INK + ';\">' +\n        esc(paragraph.trim()) +\n        '</p>'\n    )\n    .join('');\n\nconst factRows = site.facts\n  .map(\n    (fact, index) =>\n      '<tr>' +\n      '<td style=\"padding: 9px 12px 9px 0; font-size: 14px; color: ' + MUTED + '; border-top: ' + (index ? '1px solid ' + LINE : '0') + '; width: 55%;\">' + esc(fact.label) + '</td>' +\n      '<td style=\"padding: 9px 0; font-size: 14px; font-weight: bold; color: ' + INK + '; border-top: ' + (index ? '1px solid ' + LINE : '0') + ';\">' + esc(fact.value) + '</td>' +\n      '</tr>'\n  )\n  .join('');\n\nconst officialBlock = site.hasOfficialData\n  ? '<tr><td style=\"padding: 28px 36px 0 36px;\">' +\n    heading('Official lot record') +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">' + factRows + '</table>' +\n    '<p style=\"margin: 10px 0 0 0; font-size: 13px; line-height: 1.5; color: ' + MUTED + ';\">Source: NYC Department of City Planning, PLUTO tax lot data.</p>' +\n    '</td></tr>'\n  : '';\n\nconst assessmentBlock = sections\n  .map(\n    (section) =>\n      '<tr><td style=\"padding: 28px 36px 0 36px;\">' + heading(section.title) + paragraphs(section.text) + '</td></tr>'\n  )\n  .join('');\n\nconst disclaimer = site.hasOfficialData\n  ? 'The lot record comes from public NYC data and may not reflect recent changes. The written assessment was generated by AI. This report is not an official zoning determination. Confirm zoning with the NYC Department of City Planning before making decisions about the property.'\n  : 'This report was generated by AI from the site\\'s location, without access to official zoning records. It is not an official zoning determination. Confirm zoning with the local planning authority before making decisions about the property.';\n\nconst date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });\n\nconst html =\n  '<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">' +\n  '<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">' +\n  '<title>Zoning feasibility report</title></head>' +\n  '<body style=\"margin: 0; padding: 0; background-color: ' + GROUND + ';\">' +\n  '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color: ' + GROUND + '; background-image: linear-gradient(#dde2e8 1px, transparent 1px), linear-gradient(90deg, #dde2e8 1px, transparent 1px); background-size: 24px 24px;\">' +\n  '<tr><td align=\"center\" style=\"padding: 40px 16px;\">' +\n  '<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width: 100%; max-width: 600px; background-color: #ffffff; border: 1px solid ' + LINE + '; border-top: 4px solid ' + INK + '; font-family: Arial, Helvetica, sans-serif; color: ' + INK + ';\">' +\n  '<tr><td style=\"padding: 32px 36px 24px 36px; border-bottom: 1px solid ' + LINE + ';\">' +\n  '<p style=\"margin: 0; font-size: 14px; font-weight: bold; color: ' + INK + ';\">Zoning Reporter</p>' +\n  '<h1 style=\"margin: 18px 0 0 0; font-size: 26px; line-height: 1.2; font-weight: bold; color: ' + INK + ';\">Zoning feasibility report</h1>' +\n  '<p style=\"margin: 8px 0 0 0; font-size: 14px; color: ' + MUTED + ';\">' + esc(date) + '</p>' +\n  '</td></tr>' +\n  '<tr><td style=\"padding: 28px 36px 0 36px;\">' +\n  heading('Location') +\n  '<p style=\"margin: 0; font-size: 19px; line-height: 1.35; font-weight: bold;\"><a href=\"' + esc(mapUrl) + '\" style=\"color: ' + INK + '; text-decoration: none;\">' + esc(headline) + '</a></p>' +\n  (detail\n    ? '<p style=\"margin: 4px 0 0 0; font-size: 14px; line-height: 1.5;\"><a href=\"' + esc(mapUrl) + '\" style=\"color: ' + MUTED + '; text-decoration: none;\">' + esc(detail) + '</a></p>'\n    : '') +\n  '<p style=\"margin: 4px 0 0 0; font-size: 14px; color: ' + MUTED + ';\">' + lat.toFixed(5) + ', ' + lon.toFixed(5) + '</p>' +\n  '<p style=\"margin: 12px 0 0 0; font-size: 14px;\"><a href=\"' + esc(mapUrl) + '\" style=\"color: ' + INK + '; font-weight: bold; text-decoration: underline;\">View on map</a></p>' +\n  '</td></tr>' +\n  officialBlock +\n  assessmentBlock +\n  '<tr><td style=\"padding: 14px 0 0 0;\"></td></tr>' +\n  '<tr><td style=\"padding: 20px 36px 24px 36px; background-color: ' + GROUND + '; border-top: 1px solid ' + LINE + ';\">' +\n  '<p style=\"margin: 0; font-size: 13px; line-height: 1.5; color: ' + MUTED + ';\">' + esc(disclaimer) + '</p>' +\n  '</td></tr>' +\n  '</table></td></tr></table></body></html>';\n\nreturn [\n  {\n    json: {\n      to: site.email,\n      subject: 'Zoning report: ' + headline,\n      html,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        0
+      ],
+      "id": "d404b9d6-e4e4-4394-9a04-9f08a73dfdd1",
+      "name": "Build report email"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Zoning Reporter <you@example.com>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2940,
+        0
+      ],
+      "id": "20b06488-1fec-4125-9035-3d938b99e298",
+      "name": "Send report",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3180,
+        0
+      ],
+      "id": "ddd3e05c-1c6e-45c3-9f75-d6b36300c5f1",
+      "name": "Confirm report sent"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Intake\nThe web app posts `address`, `email` and, when the user clicked the map, `lat` and `lng`.\n\nRequests without an address or a valid email get a 400 response and stop here.",
+        "height": 600,
+        "width": 700,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ],
+      "id": "1fda5c1d-8ab9-42bb-aabd-d93b0d24aac3",
+      "name": "Note 1"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Locate the site\nA map click already carries exact coordinates. A typed address is geocoded with Nominatim; if nothing matches, the app gets a 404.\n\nBoth paths end in **Resolve site**, which outputs one shape: address, email, lat, lon, display_name.",
+        "height": 800,
+        "width": 940,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -200
+      ],
+      "id": "c8817dd0-1c2d-4fef-ba7d-77cd93fa20af",
+      "name": "Note 2"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Official lot data\nInside New York City, the point is matched to its tax lot in MapPLUTO (NYC Department of City Planning): zoning district, land use, lot and building area, floor area ratios, landmark status.\n\nElsewhere, or if the lookup fails, the report continues without it.",
+        "height": 600,
+        "width": 700,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        -360
+      ],
+      "id": "b9274df3-ae5b-4a14-ab1f-862f65e10a32",
+      "name": "Note 3"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Analysis and delivery\nGemini writes the assessment as JSON, using the lot record as fact when there is one. The report is built as HTML, emailed to the user, and the app gets a 200.\n\nFailures here are caught by the separate error-alert workflow.",
+        "height": 440,
+        "width": 1040,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2340,
+        -200
+      ],
+      "id": "dea519a8-eb54-43b2-a4fb-7cade3aec4c8",
+      "name": "Note 4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Report request": {
+      "main": [
+        [
+          {
+            "node": "Valid request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid request?": {
+      "main": [
+        [
+          {
+            "node": "Normalize input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject invalid request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize input": {
+      "main": [
+        [
+          {
+            "node": "Has map coordinates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has map coordinates?": {
+      "main": [
+        [
+          {
+            "node": "Resolve site",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Geocode address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Geocode address": {
+      "main": [
+        [
+          {
+            "node": "Address found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Address found?": {
+      "main": [
+        [
+          {
+            "node": "Resolve site",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Address not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve site": {
+      "main": [
+        [
+          {
+            "node": "In New York City?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In New York City?": {
+      "main": [
+        [
+          {
+            "node": "Look up tax lot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare site context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up tax lot": {
+      "main": [
+        [
+          {
+            "node": "Prepare site context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare site context": {
+      "main": [
+        [
+          {
+            "node": "Generate assessment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate assessment": {
+      "main": [
+        [
+          {
+            "node": "Build report email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build report email": {
+      "main": [
+        [
+          {
+            "node": "Send report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send report": {
+      "main": [
+        [
+          {
+            "node": "Confirm report sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

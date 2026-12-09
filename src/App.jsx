@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { LoaderCircle, CircleCheck, CircleAlert } from 'lucide-react';
 
-const WEBHOOK_URL = 'https://18.227.48.132.sslip.io/webhook/generar-reporte';
+const WEBHOOK_URL = 'https://18.227.48.132.sslip.io/webhook/zoning-report';
 
 // City Hall, Lower Manhattan
 const START = { lat: 40.7127, lng: -74.006 };
@@ -42,6 +42,8 @@ export default function App() {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const lookupIdRef = useRef(0);
+  // The address and point of the last map click, to tell a picked lot from a typed address.
+  const pickedRef = useRef(null);
 
   useEffect(() => {
     const initMap = () => {
@@ -94,6 +96,7 @@ export default function App() {
 
         // A newer click has superseded this lookup.
         if (lookupId !== lookupIdRef.current) return;
+        pickedRef.current = { address: found, lat, lng };
         setAddress(found);
         setIsGeocoding(false);
       });
@@ -118,16 +121,22 @@ export default function App() {
     setStatus('loading');
     setErrorMessage('');
 
+    const picked =
+      pickedRef.current && pickedRef.current.address === address
+        ? pickedRef.current
+        : null;
+
     let response;
     try {
       response = await fetch(WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          direccion: address.trim(),
           address: address.trim(),
-          lat: coords.lat,
-          lng: coords.lng,
+          // Coordinates go along only while the address is the one the map
+          // click produced. An edited or typed address is geocoded server-side.
+          lat: picked ? picked.lat : null,
+          lng: picked ? picked.lng : null,
           email: email.trim(),
         }),
       });
@@ -140,9 +149,12 @@ export default function App() {
     }
 
     if (!response.ok) {
+      // The workflow explains 400 and 404 responses in an `error` field.
+      const data = await response.json().catch(() => null);
       setStatus('error');
       setErrorMessage(
-        `The report service returned an error (${response.status}). Try again in a minute.`
+        data?.error ||
+          `The report service returned an error (${response.status}). Try again in a minute.`
       );
       return;
     }
